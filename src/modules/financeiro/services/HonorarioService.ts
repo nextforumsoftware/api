@@ -11,12 +11,12 @@ import { ParcelaHonorarioRepository } from "../repositories/ParcelaHonorarioRepo
 import { ClienteRepository } from "../../clientes/repositories/ClienteRepository";
 import { ProcessoRepository } from "../../processos/repositories/ProcessoRepository";
 import { AppError, NotFoundException } from "../../../core/exceptions/HttpException";
-import { adicionarMeses, todayIso, isDataIso } from "../utils/dataIso";
-import { centavosValidos, deCentavos, dividirEmParcelas, somarEmCentavos } from "../utils/centavos";
+import { adicionarMeses, todayIso, isDataIso } from "../../../core/utils/dataIso";
+import { centavosValidos, deCentavos, dividirEmParcelas, somarEmCentavos } from "../../../core/utils/centavos";
 import { bloquearHonorario } from "../utils/bloquearHonorario";
 import { comSituacao, ParcelaComSituacao } from "../utils/situacaoParcela";
-import { textoOpcional } from "../utils/texto";
-import { isUuid } from "../utils/uuid";
+import { textoOpcional } from "../../../core/utils/texto";
+import { isUuid } from "../../../core/utils/uuid";
 
 type ListFilters = {
   term?: string;

@@ -21,11 +21,11 @@ import { FormaPagamentoEnum } from "../models/FormaPagamentoEnum";
 import { SituacaoParcelaEnum } from "../models/SituacaoParcelaEnum";
 import { ParcelaHonorarioRepository } from "../repositories/ParcelaHonorarioRepository";
 import { AppError, NotFoundException } from "../../../core/exceptions/HttpException";
-import { adicionarDias, fimDoMes, todayIso, inicioDoMes, isDataIso } from "../utils/dataIso";
-import { centavosValidos, deCentavos, paraCentavos } from "../utils/centavos";
+import { adicionarDias, fimDoMes, todayIso, inicioDoMes, isDataIso } from "../../../core/utils/dataIso";
+import { centavosValidos, deCentavos, paraCentavos } from "../../../core/utils/centavos";
 import { comSituacao, ParcelaComSituacao } from "../utils/situacaoParcela";
-import { textoOpcional } from "../utils/texto";
-import { isUuid } from "../utils/uuid";
+import { textoOpcional } from "../../../core/utils/texto";
+import { isUuid } from "../../../core/utils/uuid";
 import { bloquearHonorario } from "../utils/bloquearHonorario";
 
 type ListFilters = {

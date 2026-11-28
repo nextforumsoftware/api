@@ -13,6 +13,7 @@ import peticaoRoutes from "./routes/PeticaoRouter";
 import timelineRoutes from "./routes/TimelineRouter";
 import prazosRoutes from "./routes/PrazosRouter";
 import financeiroRoutes from "./routes/FinanceiroRouter";
+import atendimentosRoutes from "./routes/AtendimentosRouter";
 import { errorHandler } from "./core/middlewares/ErrorHandler";
 
 dotenv.config();
@@ -48,6 +49,7 @@ app.use(peticaoRoutes)
 app.use(timelineRoutes)
 app.use(prazosRoutes)
 app.use(financeiroRoutes)
+app.use(atendimentosRoutes)
 
 app.use(errorHandler)
 

@@ -1,0 +1,8 @@
+export enum OrigemAtendimentoEnum {
+  INDICACAO = "INDICACAO",
+  CLIENTE_ANTIGO = "CLIENTE_ANTIGO",
+  REDES_SOCIAIS = "REDES_SOCIAIS",
+  GOOGLE = "GOOGLE",
+  SITE = "SITE",
+  OUTROS = "OUTROS",
+}

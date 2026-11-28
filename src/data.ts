@@ -15,6 +15,7 @@ import { MovimentoProcesso } from "./modules/processos/models/MovimentoProcesso"
 import { DetalhesMovimento } from "./modules/processos/models/DetalhesMovimento";
 import { Honorario } from "./modules/financeiro/models/Honorario";
 import { ParcelaHonorario } from "./modules/financeiro/models/ParcelaHonorario";
+import { Atendimento } from "./modules/atendimentos/models/Atendimento";
 
 dotenv.config();
 
@@ -37,6 +38,7 @@ export const AppDataSource = new DataSource({
     MovimentoProcesso, 
     DetalhesMovimento, 
     Honorario, 
-    ParcelaHonorario
+    ParcelaHonorario,
+    Atendimento
   ],
 });

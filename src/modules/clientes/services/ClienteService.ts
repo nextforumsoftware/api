@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
-import { ILike } from 'typeorm';
+import { EntityManager, ILike } from 'typeorm';
+import { AppDataSource } from '../../../data';
 import { Cliente } from '../models/Cliente';
 import { ClienteRepository } from '../repositories/ClienteRepository';
 import { PastaRepository } from '../../pasta/repositories/PastaRepository';
@@ -49,18 +50,21 @@ export const ClienteService = {
     return cliente;
   },
 
-  async create(data: Partial<Cliente>): Promise<Cliente> {
+  async create(data: Partial<Cliente>, manager: EntityManager = AppDataSource.manager): Promise<Cliente> {
+    const clienteRepository = manager.withRepository(ClienteRepository);
+    const pastaRepository = manager.withRepository(PastaRepository);
+
     data.id = uuidv4();
-    const newCliente = ClienteRepository.create(data);
-    const newPasta = PastaRepository.create({
+    const newCliente = clienteRepository.create(data);
+    const newPasta = pastaRepository.create({
       id: data.id,
       nome: newCliente.nome,
       ...(data.tenantId ? { tenantId: data.tenantId } : {}),
       dataUltimaModificacao: new Date()
     })
 
-    await PastaRepository.save(newPasta);
-    return ClienteRepository.save(newCliente);
+    await pastaRepository.save(newPasta);
+    return clienteRepository.save(newCliente);
   },
 
   async update(id: string, tenantId: string, data: Partial<Cliente>): Promise<Cliente> {

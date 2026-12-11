@@ -53,7 +53,7 @@ export type DashboardFinanceiro = {
   emAtraso: number;
   quantidadeEmAtraso: number;
   aVencer30Dias: number;
-  recebidoNoMes: number;
+  recebidoMes: number;
 };
 
 const RELATIONS = ["honorario", "honorario.cliente", "honorario.processo"];
@@ -327,7 +327,7 @@ export const ParcelaHonorarioService = {
     const today = todayIso();
     const em30Dias = adicionarDias(today, 30);
 
-    const [emAberto, emAtraso, quantidadeEmAtraso, aVencer30Dias, recebidoNoMes] = await Promise.all([
+    const [emAberto, emAtraso, quantidadeEmAtraso, aVencer30Dias, recebidoMes] = await Promise.all([
       somarValorPendente({ tenantId }),
       somarValorPendente({ tenantId, vencimento: LessThan(today) }),
       ParcelaHonorarioRepository.countBy({ tenantId, status: StatusParcelaEnum.PENDENTE, vencimento: LessThan(today) }),
@@ -335,6 +335,6 @@ export const ParcelaHonorarioService = {
       somarRecebidoEntre(tenantId, inicioDoMes(today), fimDoMes(today)),
     ]);
 
-    return { emAberto, emAtraso, quantidadeEmAtraso, aVencer30Dias, recebidoNoMes };
+    return { emAberto, emAtraso, quantidadeEmAtraso, aVencer30Dias, recebidoMes };
   },
 };

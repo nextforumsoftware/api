@@ -17,6 +17,9 @@ export class Cliente{
   @Column({ type: "text"})
   telefone?: string;
 
+  @Column({ type: "text", nullable: true })
+  cpfCnpj?: string | null;
+
   @Column({ 
     type:"enum", 
     enum: TipoClienteEnum,

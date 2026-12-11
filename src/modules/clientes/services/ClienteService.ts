@@ -5,6 +5,7 @@ import { Cliente } from '../models/Cliente';
 import { ClienteRepository } from '../repositories/ClienteRepository';
 import { PastaRepository } from '../../pasta/repositories/PastaRepository';
 import { NotFoundException } from '../../../core/exceptions/HttpException';
+import { normalizarCpfCnpj } from '../../../core/utils/cpfCnpj';
 
 type ListFilters = {
   term?: string;
@@ -55,6 +56,7 @@ export const ClienteService = {
     const pastaRepository = manager.withRepository(PastaRepository);
 
     data.id = uuidv4();
+    data.cpfCnpj = normalizarCpfCnpj(data.cpfCnpj);
     const newCliente = clienteRepository.create(data);
     const newPasta = pastaRepository.create({
       id: data.id,
@@ -71,6 +73,7 @@ export const ClienteService = {
     const cliente = await ClienteRepository.findOneBy({ id, tenantId });
     if (!cliente) throw new NotFoundException("Cliente não encontrado");
 
+    if (data.cpfCnpj !== undefined) data.cpfCnpj = normalizarCpfCnpj(data.cpfCnpj);
     ClienteRepository.merge(cliente, data);
     await PastaRepository.update(id, {dataUltimaModificacao: new Date(), nome: data.nome!})
 

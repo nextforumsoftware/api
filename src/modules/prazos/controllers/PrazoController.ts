@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { PrazoService } from "../services/PrazoService";
 import { tenantIdOrThrow } from "../../../core/utils/tenantIdOrThrow";
+import { removerCamposProtegidos } from "../../../core/utils/removerCamposProtegidos";
 
 export const PrazoController = {
   async get(req: Request, res: Response, next: NextFunction) {
@@ -33,7 +34,7 @@ export const PrazoController = {
       const tenantId = tenantIdOrThrow(req);
 
       const prazo = await PrazoService.create({
-        ...req.body,
+        ...removerCamposProtegidos(req.body),
         createdByUser: req.user!.id,
         tenantId,
       });
@@ -49,7 +50,7 @@ export const PrazoController = {
       const id = String(req.params.id);
       const tenantId = tenantIdOrThrow(req);
 
-      res.json(await PrazoService.update(id, tenantId, req.body));
+      res.json(await PrazoService.update(id, tenantId, removerCamposProtegidos(req.body)));
     } catch (err) { next(err); }
   },
 

@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { ClienteService } from "../services/ClienteService";
+import { removerCamposProtegidos } from "../../../core/utils/removerCamposProtegidos";
 
 export const ClienteController = {
   async get(req: Request, res: Response, next: NextFunction) {
@@ -27,7 +28,7 @@ export const ClienteController = {
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       res.status(201).json(await ClienteService.create({
-        ...req.body,
+        ...removerCamposProtegidos(req.body),
         createdByUser: req.user!.id,
         tenantId: req.user!.tenantId
       }));
@@ -37,7 +38,7 @@ export const ClienteController = {
   async update(req: Request, res: Response, next: NextFunction) {
     try {
       const id = String(req.params.id);
-      res.json(await ClienteService.update(id, req.user!.tenantId!, req.body));
+      res.json(await ClienteService.update(id, req.user!.tenantId!, removerCamposProtegidos(req.body)));
     } catch (err) { next(err); }
   },
 

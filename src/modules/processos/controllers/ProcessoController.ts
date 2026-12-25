@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { ProcessoService } from "../services/ProcessoService";
 import { tenantIdOrThrow } from "../../../core/utils/tenantIdOrThrow";
+import { removerCamposProtegidos } from "../../../core/utils/removerCamposProtegidos";
 
 export const ProcessoController = {
   async get(req: Request, res: Response, next: NextFunction) {
@@ -31,7 +32,7 @@ export const ProcessoController = {
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       const tenantId = tenantIdOrThrow(req);
-      const { clienteId, ...rest } = req.body;
+      const { clienteId, ...rest } = removerCamposProtegidos(req.body);
 
       const processo = await ProcessoService.create({
         ...rest,
@@ -51,7 +52,7 @@ export const ProcessoController = {
       const id = String(req.params.id);
       const tenantId = tenantIdOrThrow(req);
 
-      res.json(await ProcessoService.update(id, tenantId, req.body));
+      res.json(await ProcessoService.update(id, tenantId, removerCamposProtegidos(req.body)));
     } catch (err) { next(err); }
   },
 

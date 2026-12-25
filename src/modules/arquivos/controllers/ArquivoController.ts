@@ -3,6 +3,7 @@ import { Readable } from 'stream';
 import { S3Service } from '../../../core/services/S3Service';
 import { ArquivoService } from '../services/ArquivoService';
 import { ArquivoRepository } from '../repositories/ArquivoRepository';
+import { removerCamposProtegidos } from '../../../core/utils/removerCamposProtegidos';
 
 export const ArquivoController = {
 
@@ -74,7 +75,7 @@ export const ArquivoController = {
         return res.status(400).json({ message: "ID do arquivo é obrigatório" });
       }
 
-      const arquivoAtualizado = await ArquivoService.update(req.user!.tenantId!, arquivoId, req.body);
+      const arquivoAtualizado = await ArquivoService.update(req.user!.tenantId!, arquivoId, removerCamposProtegidos(req.body));
       res.json(arquivoAtualizado);
     } catch (err) {
       next(err);

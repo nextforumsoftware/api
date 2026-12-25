@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { TimelineService } from "../services/TimelineService";
+import { removerCamposProtegidos } from "../../../core/utils/removerCamposProtegidos";
 
 export const TimelineController = {
   async resumo(req: Request, res: Response, next: NextFunction) {
@@ -22,7 +23,7 @@ export const TimelineController = {
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       const processoId = String(req.params["processoId"]);
-      const evento = await TimelineService.create(processoId, req.user!.tenantId!, req.body);
+      const evento = await TimelineService.create(processoId, req.user!.tenantId!, removerCamposProtegidos(req.body));
       res.status(201).json(evento);
     } catch (err) {
       next(err);
@@ -32,7 +33,7 @@ export const TimelineController = {
   async update(req: Request, res: Response, next: NextFunction) {
     try {
       const id = String(req.params["id"]);
-      res.json(await TimelineService.update(id, req.user!.tenantId!, req.body));
+      res.json(await TimelineService.update(id, req.user!.tenantId!, removerCamposProtegidos(req.body)));
     } catch (err) {
       next(err);
     }

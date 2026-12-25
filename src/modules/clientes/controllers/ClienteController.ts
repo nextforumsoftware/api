@@ -1,6 +1,17 @@
 import { NextFunction, Request, Response } from "express";
 import { ClienteService } from "../services/ClienteService";
-import { removerCamposProtegidos } from "../../../core/utils/removerCamposProtegidos";
+import { Cliente } from "../models/Cliente";
+import { selecionarCampos } from "../../../core/utils/selecionarCampos";
+
+const CAMPOS_EDITAVEIS: (keyof Cliente)[] = [
+  "nome",
+  "email",
+  "telefone",
+  "cpfCnpj",
+  "tipoCliente",
+  "status",
+  "observacoes",
+];
 
 export const ClienteController = {
   async get(req: Request, res: Response, next: NextFunction) {
@@ -28,9 +39,9 @@ export const ClienteController = {
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       res.status(201).json(await ClienteService.create({
-        ...removerCamposProtegidos(req.body),
+        ...selecionarCampos<Cliente>(req.body, CAMPOS_EDITAVEIS),
         createdByUser: req.user!.id,
-        tenantId: req.user!.tenantId
+        tenantId: req.user!.tenantId!
       }));
     } catch (err) { next(err); }
   },
@@ -38,7 +49,7 @@ export const ClienteController = {
   async update(req: Request, res: Response, next: NextFunction) {
     try {
       const id = String(req.params.id);
-      res.json(await ClienteService.update(id, req.user!.tenantId!, removerCamposProtegidos(req.body)));
+      res.json(await ClienteService.update(id, req.user!.tenantId!, selecionarCampos<Cliente>(req.body, CAMPOS_EDITAVEIS)));
     } catch (err) { next(err); }
   },
 

@@ -3,11 +3,19 @@ import { ILike } from 'typeorm';
 import { Processo } from '../models/Processo';
 import { ProcessoRepository } from '../repositories/ProcessoRepository';
 import { PastaRepository } from '../../pasta/repositories/PastaRepository';
+import { ClienteRepository } from '../../clientes/repositories/ClienteRepository';
+import { NotFoundException } from '../../../core/exceptions/HttpException';
+import { isUuid } from '../../../core/utils/uuid';
 
 type ListFilters = {
   term?: string;
   status?: string;
   tipoAcaoProcesso?: string;
+}
+
+async function validarCliente(clienteId: string, tenantId: string): Promise<void> {
+  const isDoEscritorio = isUuid(clienteId) && await ClienteRepository.existsBy({ id: clienteId, tenantId });
+  if (!isDoEscritorio) throw new NotFoundException("Cliente não encontrado");
 }
 
 export const ProcessoService = {
@@ -50,11 +58,12 @@ export const ProcessoService = {
     return processo;
   },
 
-  async create(data: Partial<Processo>): Promise<Processo> {
+  async create(data: Partial<Processo> & { tenantId: string }): Promise<Processo> {
     if(!data) throw { status: 404, message: "Processo não informado" };
     if (!data.cliente) throw { status: 404, message: "Cliente não informado" };
     if (!data.numeroProcesso) throw { status: 404, message: "Número processo não informado" };
     if (!data.tipoAcaoProcesso) throw { status: 404, message: "Tipo de Ação não informado" };
+    await validarCliente(data.cliente.id, data.tenantId);
 
     const processoId = uuidv4();
     data.id = processoId
@@ -76,6 +85,8 @@ export const ProcessoService = {
   async update(id: string, tenantId: string, data: Partial<Processo>): Promise<Processo> {
     const processo = await ProcessoRepository.findOneBy({ id, tenantId });
     if (!processo) throw { status: 404, message: "Proceso não encontrado" };
+
+    if (data.clienteId && data.clienteId !== processo.clienteId) await validarCliente(data.clienteId, tenantId);
 
     if (data.numeroProcesso && data.numeroProcesso !== processo.numeroProcesso) {
       const pasta = await PastaRepository.findOneBy({ id });

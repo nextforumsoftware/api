@@ -1,7 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
 import { PeticaoService } from '../services/PeticaoService';
 import { PeticaoIAService } from '../services/PeticaoIAService';
-import { removerCamposProtegidos } from '../../../core/utils/removerCamposProtegidos';
+import { Peticao } from '../models/Peticao';
+import { selecionarCampos } from '../../../core/utils/selecionarCampos';
+
+const CAMPOS_EDITAVEIS: (keyof Peticao)[] = [
+  'nome',
+  'tipo',
+  'conteudo',
+];
 
 export const PeticaoController = {
   async gerarComIA(req: Request, res: Response, next: NextFunction) {
@@ -41,7 +48,7 @@ export const PeticaoController = {
 
   async create(req: Request, res: Response, next: NextFunction) {
     try {
-      const newPeticao = await PeticaoService.create(req.user!.id, req.user!.tenantId!, removerCamposProtegidos(req.body));
+      const newPeticao = await PeticaoService.create(req.user!.id, req.user!.tenantId!, selecionarCampos<Peticao>(req.body, CAMPOS_EDITAVEIS));
       res.status(201).json(newPeticao);
     } catch (err) {
       next(err);
@@ -69,7 +76,7 @@ export const PeticaoController = {
         return res.status(400).json({ message: "Petição não informada" });
       }
 
-      const editPedicao = await PeticaoService.update(req.user!.tenantId!, peticaoId, removerCamposProtegidos(req.body));
+      const editPedicao = await PeticaoService.update(req.user!.tenantId!, peticaoId, selecionarCampos<Peticao>(req.body, CAMPOS_EDITAVEIS));
       res.status(200).send(editPedicao);
     } catch (err) {
       next(err);

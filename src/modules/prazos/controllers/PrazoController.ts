@@ -1,7 +1,18 @@
 import { NextFunction, Request, Response } from "express";
 import { PrazoService } from "../services/PrazoService";
 import { tenantIdOrThrow } from "../../../core/utils/tenantIdOrThrow";
-import { removerCamposProtegidos } from "../../../core/utils/removerCamposProtegidos";
+import { Prazo } from "../models/Prazo";
+import { selecionarCampos } from "../../../core/utils/selecionarCampos";
+
+const CAMPOS_EDITAVEIS: (keyof Prazo)[] = [
+  "processoId",
+  "titulo",
+  "tipo",
+  "data",
+  "status",
+  "responsavelId",
+  "observacoes",
+];
 
 export const PrazoController = {
   async get(req: Request, res: Response, next: NextFunction) {
@@ -34,7 +45,7 @@ export const PrazoController = {
       const tenantId = tenantIdOrThrow(req);
 
       const prazo = await PrazoService.create({
-        ...removerCamposProtegidos(req.body),
+        ...selecionarCampos<Prazo>(req.body, CAMPOS_EDITAVEIS),
         createdByUser: req.user!.id,
         tenantId,
       });
@@ -50,7 +61,7 @@ export const PrazoController = {
       const id = String(req.params.id);
       const tenantId = tenantIdOrThrow(req);
 
-      res.json(await PrazoService.update(id, tenantId, removerCamposProtegidos(req.body)));
+      res.json(await PrazoService.update(id, tenantId, selecionarCampos<Prazo>(req.body, CAMPOS_EDITAVEIS)));
     } catch (err) { next(err); }
   },
 

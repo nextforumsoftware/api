@@ -1,7 +1,26 @@
 import { NextFunction, Request, Response } from "express";
 import { ProcessoService } from "../services/ProcessoService";
+import { Cliente } from "../../clientes/models/Cliente";
 import { tenantIdOrThrow } from "../../../core/utils/tenantIdOrThrow";
-import { removerCamposProtegidos } from "../../../core/utils/removerCamposProtegidos";
+import { Processo } from "../models/Processo";
+import { selecionarCampos } from "../../../core/utils/selecionarCampos";
+
+const CAMPOS_EDITAVEIS: (keyof Processo)[] = [
+  "numeroProcesso",
+  "clienteId",
+  "tipoAcaoProcesso",
+  "status",
+  "instancia",
+  "esferaProcesso",
+  "parteContraria",
+  "vara",
+  "comarca",
+  "dataDistribuicao",
+  "valorCausa",
+  "descricao",
+  "observacoes",
+  "caso",
+];
 
 export const ProcessoController = {
   async get(req: Request, res: Response, next: NextFunction) {
@@ -32,13 +51,13 @@ export const ProcessoController = {
   async create(req: Request, res: Response, next: NextFunction) {
     try {
       const tenantId = tenantIdOrThrow(req);
-      const { clienteId, ...rest } = removerCamposProtegidos(req.body);
+      const { clienteId, ...rest } = selecionarCampos<Processo>(req.body, CAMPOS_EDITAVEIS);
 
       const processo = await ProcessoService.create({
         ...rest,
         createdByUser: req.user!.id,
         tenantId,
-        cliente: { id: clienteId }
+        cliente: { id: clienteId } as Cliente
       });
 
       res.status(201).json(processo);
@@ -52,7 +71,7 @@ export const ProcessoController = {
       const id = String(req.params.id);
       const tenantId = tenantIdOrThrow(req);
 
-      res.json(await ProcessoService.update(id, tenantId, removerCamposProtegidos(req.body)));
+      res.json(await ProcessoService.update(id, tenantId, selecionarCampos<Processo>(req.body, CAMPOS_EDITAVEIS)));
     } catch (err) { next(err); }
   },
 

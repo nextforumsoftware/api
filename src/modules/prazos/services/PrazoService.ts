@@ -3,7 +3,10 @@ import { Between, ILike, LessThan } from 'typeorm';
 import { Prazo } from '../models/Prazo';
 import { StatusPrazoEnum } from '../models/StatusPrazoEnum';
 import { PrazoRepository } from '../repositories/PrazoRepository';
+import { ProcessoRepository } from '../../processos/repositories/ProcessoRepository';
+import { AuthRepository } from '../../users/repositories/AuthRepository';
 import { AppError, NotFoundException } from '../../../core/exceptions/HttpException';
+import { isUuid } from '../../../core/utils/uuid';
 
 type ListFilters = {
   term?: string;
@@ -11,7 +14,40 @@ type ListFilters = {
   processoId?: string;
 }
 
+export type PrazoResposta = Omit<Prazo, 'processo' | 'responsavel'> & {
+  processo: { id: string; numeroProcesso: string };
+  responsavel: { id: string; nome: string } | null;
+};
+
 const RELATIONS = ['processo', 'responsavel'];
+
+// As relações vêm completas do banco (o responsável traz até o hash da senha).
+function paraResposta(prazo: Prazo): PrazoResposta {
+  const { processo, responsavel, ...dados } = prazo;
+
+  return {
+    ...dados,
+    processo: { id: processo.id, numeroProcesso: processo.numeroProcesso },
+    responsavel: responsavel ? { id: responsavel.id, nome: responsavel.nome } : null,
+  };
+}
+
+async function buscarResposta(id: string, tenantId: string): Promise<PrazoResposta> {
+  const prazo = await PrazoRepository.findOne({ where: { id, tenantId }, relations: RELATIONS });
+  if (!prazo) throw new NotFoundException("Prazo não encontrado");
+  return paraResposta(prazo);
+}
+
+async function validarProcesso(processoId: string, tenantId: string): Promise<void> {
+  const isDoEscritorio = isUuid(processoId) && await ProcessoRepository.existsBy({ id: processoId, tenantId });
+  if (!isDoEscritorio) throw new NotFoundException("Processo não encontrado");
+}
+
+async function validarResponsavel(responsavelId: string, tenantId: string): Promise<void> {
+  const isDoEscritorio = isUuid(responsavelId)
+    && await AuthRepository.existsBy({ id: responsavelId, empresa: { id: tenantId } });
+  if (!isDoEscritorio) throw new NotFoundException("Responsável não encontrado");
+}
 
 function hojeSemHora(): Date {
   const hoje = new Date();
@@ -25,7 +61,7 @@ export const PrazoService = {
     page: number = 1,
     rpp: number = 20,
     filters: ListFilters = {}
-  ): Promise<{ list: Prazo[], more: boolean, page: number, rpp: number }> {
+  ): Promise<{ list: PrazoResposta[], more: boolean, page: number, rpp: number }> {
     const { term, status, processoId } = filters;
 
     const baseWhere: any = {
@@ -43,45 +79,50 @@ export const PrazoService = {
       order: { data: 'ASC' },
     });
 
-    return { list, more: page * rpp < total, page, rpp };
+    return { list: list.map(paraResposta), more: page * rpp < total, page, rpp };
   },
 
-  async get(id: string, tenantId: string): Promise<Prazo> {
+  async get(id: string, tenantId: string): Promise<PrazoResposta> {
     if (id == null) throw new NotFoundException("Erro ao buscar prazo");
 
-    const prazo = await PrazoRepository.findOne({ where: { id, tenantId }, relations: RELATIONS });
-    if (!prazo) throw new NotFoundException("Prazo não encontrado");
-    return prazo;
+    return buscarResposta(id, tenantId);
   },
 
-  async create(data: Partial<Prazo>): Promise<Prazo> {
+  async create(data: Partial<Prazo> & { tenantId: string }): Promise<Prazo> {
     if (!data.processoId) throw new AppError("Processo não informado");
     if (!data.titulo) throw new AppError("Título do prazo não informado");
     if (!data.data) throw new AppError("Data do prazo não informada");
+    await validarProcesso(data.processoId, data.tenantId);
+    if (data.responsavelId) await validarResponsavel(data.responsavelId, data.tenantId);
 
     data.id = uuidv4();
     const newPrazo = PrazoRepository.create(data);
     return PrazoRepository.save(newPrazo);
   },
 
-  async update(id: string, tenantId: string, data: Partial<Prazo>): Promise<Prazo> {
+  async update(id: string, tenantId: string, data: Partial<Prazo>): Promise<PrazoResposta> {
     const prazo = await PrazoRepository.findOneBy({ id, tenantId });
     if (!prazo) throw new NotFoundException("Prazo não encontrado");
+
+    if (data.processoId && data.processoId !== prazo.processoId) await validarProcesso(data.processoId, tenantId);
+    if (data.responsavelId && data.responsavelId !== prazo.responsavelId) {
+      await validarResponsavel(data.responsavelId, tenantId);
+    }
 
     PrazoRepository.merge(prazo, data);
     await PrazoRepository.save(prazo);
 
-    return PrazoRepository.findOne({ where: { id, tenantId }, relations: RELATIONS }) as Promise<Prazo>;
+    return buscarResposta(id, tenantId);
   },
 
-  async updateStatus(id: string, tenantId: string, status: StatusPrazoEnum): Promise<Prazo> {
+  async updateStatus(id: string, tenantId: string, status: StatusPrazoEnum): Promise<PrazoResposta> {
     const prazo = await PrazoRepository.findOneBy({ id, tenantId });
     if (!prazo) throw new NotFoundException("Prazo não encontrado");
 
     prazo.status = status;
     await PrazoRepository.save(prazo);
 
-    return PrazoRepository.findOne({ where: { id, tenantId }, relations: RELATIONS }) as Promise<Prazo>;
+    return buscarResposta(id, tenantId);
   },
 
   async remove(id: string, tenantId: string): Promise<void> {
@@ -95,7 +136,7 @@ export const PrazoService = {
     pendentes: number;
     vencidos: number;
     proximos7Dias: number;
-    proximosPrazos: Prazo[];
+    proximosPrazos: PrazoResposta[];
   }> {
     const hoje = hojeSemHora();
     const em7Dias = new Date(hoje);
@@ -117,6 +158,6 @@ export const PrazoService = {
       }),
     ]);
 
-    return { pendentes, vencidos, proximos7Dias, proximosPrazos };
+    return { pendentes, vencidos, proximos7Dias, proximosPrazos: proximosPrazos.map(paraResposta) };
   },
 };

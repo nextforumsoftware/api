@@ -58,6 +58,10 @@ export const TimelineService = {
     const evento = await TimelineEventoRepository.findOneBy({ id, tenantId });
     if (!evento) throw { status: 404, message: "Evento não encontrado" };
 
+    if (data.movimentoId && data.movimentoId !== evento.movimentoId) {
+      await validarMovimento(data.movimentoId, evento.processoId, tenantId);
+    }
+
     TimelineEventoRepository.merge(evento, data);
     return TimelineEventoRepository.save(evento);
   },

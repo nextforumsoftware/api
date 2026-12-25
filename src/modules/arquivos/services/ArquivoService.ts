@@ -115,6 +115,11 @@ export const ArquivoService = {
       throw { status: 404, message: "Arquivo não encontrado" };
     }
 
+    if (data.pastaId && data.pastaId !== arquivo.pastaId) {
+      const pasta = await PastaRepository.findOneBy({ id: data.pastaId, tenantId });
+      if (!pasta) throw { status: 404, message: "Pasta não encontrada" };
+    }
+
     ArquivoRepository.merge(arquivo, data);
 
     if (arquivo.pastaId) {
